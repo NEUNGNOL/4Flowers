@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+:root {
+  font-family:
+    'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: #3f342c;
+  background: #f5ead8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  background: #f5ead8;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 250, 240, 0.9), transparent 35%),
+    radial-gradient(circle at 85% 90%, rgba(216, 169, 155, 0.18), transparent 40%),
+    #f5ead8;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
