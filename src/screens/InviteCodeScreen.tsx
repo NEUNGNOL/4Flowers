@@ -42,9 +42,9 @@ export function InviteCodeScreen() {
           개인별 초대 코드
         </h1>
         <p className="mt-6 leading-8 text-[#938579]">
-          선택한 이름은 등록 후 변경할 수 없어요.
+          선택한 이름은 등록 후 변경할 수 없으니.
           <br />
-          본인이 맞는지 다시 한번 확인해 주세요.
+          증신차리고 선택하십시오.
         </p>
         <p className="mt-5 font-serif text-xl text-[#A67C70]">
           {selectedSlot?.name}

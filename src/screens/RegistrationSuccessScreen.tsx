@@ -16,14 +16,14 @@ export function RegistrationSuccessScreen() {
           REGISTRATION COMPLETE
         </p>
         <h1 className="mt-6 font-serif text-3xl text-[#51483F]">
-          환영해, {selectedSlot?.name}!
+          자 시작해볼까, {selectedSlot?.name}!
         </h1>
         <button
           type="button"
           onClick={completeRegistration}
           className="mt-10 border-b border-[#A67C70] pb-1 text-sm text-[#A67C70]"
         >
-          이야기를 시작해요
+          극비 문서를 수정하시오.
         </button>
       </motion.section>
     </main>

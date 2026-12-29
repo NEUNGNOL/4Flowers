@@ -42,10 +42,10 @@ export function RegistrationScreen() {
           WELCOME, SURVIVOR
         </p>
         <h1 className="mt-5 font-serif text-3xl text-[#51483F]">
-          반가워, 생존자!
+          하-아~?
         </h1>
         <p className="mt-6 leading-8 text-[#938579]">
-          우리의 이야기를 시작하기 전에
+          극비 문서 수정을 위해
           <br />
           당신이 누구인지 알려주세요.
         </p>

@@ -62,7 +62,7 @@ export function EndingScreen({ onBack }: EndingScreenProps) {
         </svg>
       </div>
       <h1 className="font-serif text-2xl">
-        우리가 모이면 이런 꽃다발이 돼.
+        예쁜나이 25살
       </h1>
       <p className="mx-auto my-5 max-w-sm text-sm leading-7 text-[#865D50]">
         {flowers.map((flower) => flower.name).join(' · ')}

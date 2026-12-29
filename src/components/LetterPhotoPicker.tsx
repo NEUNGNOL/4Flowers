@@ -48,7 +48,7 @@ export function LetterPhotoPicker({
     <section aria-labelledby="photo-title">
       <div className="flex items-center justify-between">
         <h2 id="photo-title" className="font-serif text-lg text-[#51483F]">
-          함께할 사진 한 장
+          추억 담긴 사진 한 장
         </h2>
         {previewUrl && !disabled ? (
           <button

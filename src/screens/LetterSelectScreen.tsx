@@ -168,7 +168,7 @@ export function LetterSelectScreen({
               <p className="mt-7 leading-8 text-[#938579]">
                 2026년의 마지막 날,
                 <br />
-                너에게도 네 송이의 꽃이 도착할 거야.
+                너에게도 네 편의 지령이 도착할 거야.
               </p>
               <Countdown letterService={letterService} />
               <div className="mt-8 space-y-3">
@@ -213,7 +213,7 @@ export function LetterSelectScreen({
                 A LETTER FOR YOU
               </p>
               <h1 className="mt-4 font-serif text-2xl text-[#51483F]">
-                마음을 담을 꽃을 선택해 주세요
+                생존자를 선택해 주세요
               </h1>
             </header>
 

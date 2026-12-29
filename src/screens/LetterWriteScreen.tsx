@@ -129,7 +129,7 @@ export function LetterWriteScreen({
           }
           setDirty(false)
           setError(null)
-          setSuccessMessage('자동 저장했어요.')
+          setSuccessMessage('자동 저장')
         },
         () => {
           if (latestRequest.current !== revision) {
@@ -203,14 +203,14 @@ export function LetterWriteScreen({
       if (action === 'seal') {
         await onSeal(payload)
         setDirty(false)
-        setSuccessMessage('편지를 봉인했어요.')
+        setSuccessMessage('편지를 봉인 완.')
         window.setTimeout(onBack, 850)
         return
       }
 
       await onSaveDraft(payload)
       setDirty(false)
-      setSuccessMessage('임시 저장했어요.')
+      setSuccessMessage('임시 저장')
       if (action === 'back') {
         onBack()
       }
@@ -266,7 +266,7 @@ export function LetterWriteScreen({
               id="letter-content-title"
               className="font-serif text-lg text-[#51483F]"
             >
-              마음 한 통
+              마음 찌끄리기
             </h2>
             <textarea
               ref={textareaRef}
@@ -325,7 +325,7 @@ export function LetterWriteScreen({
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#D7C8B6] bg-[#F8F4EC]/95 px-5 py-4 backdrop-blur-sm">
         {locked ? (
           <p className="text-center text-sm text-[#80534b]">
-            봉인한 편지는 읽기만 가능해요.
+            봉인한 편지는 읽기만 가능함요.
           </p>
         ) : (
         <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
@@ -362,7 +362,7 @@ export function LetterWriteScreen({
               이 마음을 봉인할까요?
             </h2>
             <p className="mt-4 leading-7 text-[#938579]">
-              봉인하면 글과 사진, 노래를 수정하거나 삭제할 수 없어요.
+              봉인하면 글과 사진, 노래를 수정하거나 삭제할 수 없으요.
             </p>
             <div className="mt-8 grid grid-cols-2 gap-3">
               <button

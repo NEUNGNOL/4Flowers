@@ -80,7 +80,7 @@ export function EntryScreen() {
           transition={{ delay: 0.2, duration: 0.8 }}
           className="mb-10 text-sm tracking-[0.22em] text-[#7f6d5c]"
         >
-          December, 2026.
+          WE SURVIVED 2026
         </motion.p>
 
         <motion.h1
@@ -89,9 +89,9 @@ export function EntryScreen() {
           transition={{ delay: 0.42, duration: 0.8 }}
           className="font-serif text-[2rem] leading-[1.65] text-[#40372f]"
         >
-          우리만의 이야기를 시작하려면
+          극비 문서를 열람 및 수정을 위해
           <br />
-          비밀의 단어를 입력해 주세요.
+          팀 코드를 입력해 주세요.
         </motion.h1>
 
         <motion.form
@@ -145,10 +145,10 @@ export function EntryScreen() {
                   event.preventDefault()
                 }
               }}
-              placeholder="비밀의 단어"
+              placeholder="팀 코드"
               autoComplete="off"
               disabled={submitting}
-              aria-label="비밀의 단어"
+              aria-label="팀 코드"
               className="w-full border-0 border-b border-[#b49d84] bg-transparent px-1 py-4 text-center text-lg text-[#40372f] outline-none placeholder:text-[#a69380] focus:border-[#765b48]"
             />
           </motion.div>
@@ -175,7 +175,7 @@ export function EntryScreen() {
             disabled={submitting || !hasText}
             className="mt-6 text-sm tracking-[0.18em] text-[#665449] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {submitting ? '입장하는 중...' : '입장하기'}
+            {submitting ? '입장하는 중...' : '열람하기'}
           </button>
         </motion.form>
       </motion.section>
