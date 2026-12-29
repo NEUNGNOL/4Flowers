@@ -165,7 +165,7 @@ export function createSupabaseAuthService(): AuthService {
     },
 
     async startPersonalAuth() {
-      const redirectTo = `${window.location.origin}/4Flowers/`
+      const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).href
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
