@@ -142,7 +142,15 @@ export function LetterWriteScreen({
     }, 1000)
 
     return () => window.clearTimeout(timer.current)
-  }, [dirty, disabled, invalidLink, showSealConfirm, onSaveDraft, payload])
+  }, [
+    dirty,
+    disabled,
+    invalidLink,
+    showSealConfirm,
+    onSaveDraft,
+    payload,
+    youtubeLink,
+  ])
 
   useEffect(() => {
     if (!dirty || locked) {
@@ -354,7 +362,7 @@ export function LetterWriteScreen({
               이 마음을 봉인할까요?
             </h2>
             <p className="mt-4 leading-7 text-[#938579]">
-              배송 전까지는 다시 수정할 수 있어요.
+              봉인하면 글과 사진, 노래를 수정하거나 삭제할 수 없어요.
             </p>
             <div className="mt-8 grid grid-cols-2 gap-3">
               <button

@@ -23,7 +23,7 @@ export function YouTubePlayer({
           referrerPolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
-          className={compact ? 'aspect-video w-full border-0' : 'aspect-video min-h-[210px] w-full border-0'}
+          className={compact ? 'aspect-video min-h-[200px] w-full border-0' : 'aspect-video min-h-[210px] w-full border-0'}
         />
       ) : (
         <button

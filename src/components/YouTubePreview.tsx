@@ -9,5 +9,12 @@ export function YouTubePreview({ youtubeId }: YouTubePreviewProps) {
     return null
   }
 
-  return <YouTubePlayer youtubeId={youtubeId} title="편지에 담은 노래" compact />
+  return (
+    <YouTubePlayer
+      key={youtubeId}
+      youtubeId={youtubeId}
+      title="편지에 담은 노래"
+      compact
+    />
+  )
 }

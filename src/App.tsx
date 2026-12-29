@@ -45,6 +45,7 @@ function AppContent() {
     letterId: string
     url: string
   } | null>(null)
+  const [failedReads, setFailedReads] = useState<string[]>([])
   const [showEnding, setShowEnding] = useState(false)
   const [showDeliveryIntro, setShowDeliveryIntro] = useState(true)
   const mailboxService = useMemo(() => createMailboxService(), [])
@@ -83,12 +84,16 @@ function AppContent() {
         }
       } catch {
         if (active) {
-          setEventStatus({
-            accountId: selectedProfileId,
-            open: false,
-            checked: true,
-            error: true,
-          })
+          setEventStatus((previous) =>
+            previous.checked && !previous.error
+              ? previous
+              : {
+                  accountId: selectedProfileId,
+                  open: false,
+                  checked: true,
+                  error: true,
+                },
+          )
         }
       }
     }
@@ -271,9 +276,18 @@ function AppContent() {
       }
 
       return (
-        <MailboxScreen
-          letters={incomingLetters}
-          onOpen={(letter) => {
+        <>
+          {failedReads.length > 0 ? (
+            <p
+              role="alert"
+              className="bg-[#F8F4EC] px-6 pt-6 text-center text-sm text-[#80534B]"
+            >
+              읽음 표시를 저장하지 못했어요. 안 읽은 편지를 다시 열어 주세요.
+            </p>
+          ) : null}
+          <MailboxScreen
+            letters={incomingLetters}
+            onOpen={(letter) => {
             setSelectedIncomingLetterState({
               accountId: selectedProfileId ?? '',
               letter,
@@ -281,6 +295,9 @@ function AppContent() {
             const recordReadWithRetry = async (attempt: number) => {
               try {
                 await mailboxService.recordRead(letter.id)
+                setFailedReads((ids) =>
+                  ids.filter((id) => id !== letter.id),
+                )
                 setMailboxState((current) => ({
                   ...current,
                   letters: current.letters.map((item) =>
@@ -288,7 +305,11 @@ function AppContent() {
                   ),
                 }))
               } catch {
-                if (attempt < 3) {
+                if (attempt === 3) {
+                  setFailedReads((ids) =>
+                    [...new Set([...ids, letter.id])],
+                  )
+                } else {
                   window.setTimeout(
                     () => void recordReadWithRetry(attempt + 1),
                     500 * attempt,
@@ -297,10 +318,13 @@ function AppContent() {
               }
             }
 
-            void recordReadWithRetry(1)
-          }}
-          onEnding={() => setShowEnding(true)}
-        />
+              if (!letter.isRead) {
+                void recordReadWithRetry(1)
+              }
+            }}
+            onEnding={() => setShowEnding(true)}
+          />
+        </>
       )
     }
 
@@ -308,7 +332,6 @@ function AppContent() {
       return (
         <IntroScreen
           onComplete={() => setShowIntro(false)}
-          onReplay={() => setShowIntro(true)}
         />
       )
     }
@@ -323,10 +346,19 @@ function AppContent() {
   return <EntryScreen />
 }
 
+function AccountContent() {
+  const { selectedProfileId, stage } = useAuth()
+  return (
+    <AppContent
+      key={stage === 'authenticated' ? selectedProfileId : 'entry'}
+    />
+  )
+}
+
 function App() {
   return (
     <AuthProvider>
-      <AppContent />
+      <AccountContent />
     </AuthProvider>
   )
 }

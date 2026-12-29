@@ -1,4 +1,4 @@
-import { getSupabaseClient, isSupabaseConfigured } from './supabase'
+import { getSupabaseClient } from './supabase'
 import type { IncomingLetter, IncomingLetterService } from '../types/mailbox'
 
 const mockLetters: IncomingLetter[] = [
@@ -100,10 +100,14 @@ function createRealMailboxService(): IncomingLetterService {
         throw error
       }
 
-      const { data: reads } = await supabase
+      const { data: reads, error: readsError } = await supabase
         .from('letter_reads')
         .select('letter_id')
         .eq('receiver_id', receiverId)
+
+      if (readsError) {
+        throw readsError
+      }
 
       const readIds = new Set(reads?.map((read) => read.letter_id) ?? [])
       const { data: receiverProfile } = await supabase
@@ -200,7 +204,8 @@ function createMockMailboxService(): IncomingLetterService {
 }
 
 export function createMailboxService(): IncomingLetterService {
-  return import.meta.env.DEV && !isSupabaseConfigured
+  return import.meta.env.DEV
+    && import.meta.env.VITE_USE_REAL_AUTH !== 'true'
     ? createMockMailboxService()
     : createRealMailboxService()
 }

@@ -53,6 +53,7 @@ export function MailboxScreen({
               className="w-full max-w-sm"
             >
               <Envelope
+                incoming
                 name={selectedLetter.senderName}
                 flowerName={selectedLetter.senderFlowerName}
                 themeColor={selectedLetter.senderThemeColor}
@@ -104,6 +105,7 @@ export function MailboxScreen({
               {slots.map((letter, index) =>
                 letter ? (
                   <Envelope
+                    incoming
                     key={letter.id}
                     name={letter.senderName}
                     flowerName={letter.senderFlowerName}
@@ -115,7 +117,7 @@ export function MailboxScreen({
                 ) : (
                   <div
                     key={`empty-${index}`}
-                    className="aspect-[1.4/1] border border-dashed border-[#D7C8B6]/70 opacity-45"
+                    className="aspect-[4/5] border border-dashed border-[#D7C8B6]/70 opacity-45"
                   >
                     <FlowerIllustration
                       className="h-full w-full opacity-30"

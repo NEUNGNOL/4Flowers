@@ -6,27 +6,23 @@ import { introContent } from '../config/intro'
 
 interface IntroScreenProps {
   onComplete(): void
-  onReplay(): void
 }
 
-export function IntroScreen({ onComplete, onReplay }: IntroScreenProps) {
+export function IntroScreen({ onComplete }: IntroScreenProps) {
   const [visibleCount, setVisibleCount] = useState(0)
 
   useEffect(() => {
-    if (visibleCount >= introContent.lines.length) {
-      const timer = window.setTimeout(onComplete, 1100)
-      return () => window.clearTimeout(timer)
-    }
+    if (visibleCount >= introContent.lines.length) return
 
     const timer = window.setTimeout(
       () => setVisibleCount((count) => count + 1),
       visibleCount === 0 ? 650 : 420,
     )
     return () => window.clearTimeout(timer)
-  }, [onComplete, visibleCount])
+  }, [visibleCount])
 
   return (
-    <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-6 py-12">
+    <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-6 pt-10 pb-16">
       <button
         type="button"
         onClick={onComplete}
@@ -35,6 +31,7 @@ export function IntroScreen({ onComplete, onReplay }: IntroScreenProps) {
         건너뛰기
       </button>
 
+      <MusicPlayer />
       <motion.header
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -48,7 +45,7 @@ export function IntroScreen({ onComplete, onReplay }: IntroScreenProps) {
         </p>
       </motion.header>
 
-      <section className="mx-auto mt-14 max-w-sm text-center font-serif text-lg leading-[2.15] text-[#51483F]">
+      <section className="mx-auto mt-6 max-w-sm text-center font-serif text-lg leading-[2.15] text-[#51483F]">
         {introContent.lines.map((line, index) => (
           <motion.p
             key={line}
@@ -72,13 +69,12 @@ export function IntroScreen({ onComplete, onReplay }: IntroScreenProps) {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.25 }}
         >
-          <MusicPlayer />
           <button
             type="button"
-            onClick={onReplay}
-            className="mx-auto mt-4 block text-xs text-[#938579]"
+            onClick={onComplete}
+            className="mx-auto block rounded-full bg-[#855649] px-7 py-3 text-sm text-white"
           >
-            인트로 다시 보기
+            편지 쓰러 가기 →
           </button>
         </motion.div>
       ) : null}

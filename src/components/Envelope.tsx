@@ -9,6 +9,7 @@ export type EnvelopeStatus =
   | 'read'
 
 interface EnvelopeProps {
+  incoming?: boolean
   name: string
   flowerName?: string
   themeColor?: string
@@ -25,6 +26,7 @@ const statusText: Record<EnvelopeStatus, string> = {
 }
 
 export function Envelope({
+  incoming = false,
   name,
   flowerName,
   themeColor,
@@ -47,7 +49,11 @@ export function Envelope({
       whileTap={{ scale: 0.97 }}
       onClick={onSelect}
       className="relative isolate aspect-[4/5] w-full overflow-visible text-left"
-      aria-label={`${name}에게 편지 쓰기, ${statusText[status]}`}
+      aria-label={
+        incoming
+          ? `${name}에게서 온 편지 읽기, ${statusText[status]}`
+          : `${name}에게 편지 쓰기, ${statusText[status]}`
+      }
     >
       <div className="absolute inset-x-1 bottom-1 top-1 rotate-[0.25deg] bg-[#FFFCF6] shadow-[0_14px_34px_rgba(81,72,63,0.16)]" />
       <div className="absolute inset-x-2 bottom-2 top-2 overflow-hidden bg-[#F1E4D3]">

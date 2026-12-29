@@ -72,7 +72,9 @@ export function LetterSelectScreen({
     : receivers[selectedIndex]
   const selectedDraft = selectedReceiver
     ? drafts.find(
-        (draft) => draft.receiverSlotId === selectedReceiver.slotId,
+        (draft) =>
+          draft.receiverSlotId
+          === (selectedReceiver.slotId ?? selectedReceiver.id),
       )
     : undefined
 
@@ -187,7 +189,12 @@ export function LetterSelectScreen({
                     }}
                     className="block w-full border-b border-[#D7C8B6] py-3 text-sm text-[#938579]"
                   >
-                    편지 다시 보기 및 수정
+                    {receivers.find(
+                      (receiver) =>
+                        (receiver.slotId ?? receiver.id)
+                        === draft.receiverSlotId,
+                    )?.name}
+                    에게 쓴 편지 다시 보기
                   </button>
                 ))}
               </div>
