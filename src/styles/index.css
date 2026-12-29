@@ -3,26 +3,65 @@
 :root {
   font-family:
     'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  color: #3f342c;
-  background: #f5ead8;
+  color: #51483f;
+  background: #f8f4ec;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 html {
-  background: #f5ead8;
+  background: #f8f4ec;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background: #f8f4ec;
+}
+
+#root {
+  min-height: 100dvh;
   background:
-    radial-gradient(circle at 15% 10%, rgba(255, 250, 240, 0.9), transparent 35%),
-    radial-gradient(circle at 85% 90%, rgba(216, 169, 155, 0.18), transparent 40%),
-    #f5ead8;
+    radial-gradient(circle at 15% 10%, rgba(255, 252, 246, 0.9), transparent 32%),
+    radial-gradient(circle at 88% 84%, rgba(166, 174, 149, 0.12), transparent 34%),
+    #f8f4ec;
+}
+
+@media (min-width: 431px) {
+  #root {
+    max-width: 430px;
+    min-height: 100dvh;
+    margin-inline: auto;
+    box-shadow: 0 0 80px rgba(81, 72, 63, 0.12);
+  }
+}
+
+.font-serif {
+  font-family: 'Noto Serif KR', 'Batang', 'AppleMyungjo', serif;
+}
+
+button,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+::selection {
+  background: rgba(216, 169, 155, 0.35);
 }
 
 button,

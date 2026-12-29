@@ -4,13 +4,13 @@
 
 ## 공통 설정
 
-각 시나리오에서 JWT claim을 설정한다.
+각 시나리오에서 JWT claim의 `session_id`를 설정한다.
 
 ```sql
 begin;
 select set_config(
   'request.jwt.claims',
-  '{"sub":"11111111-1111-4111-8111-111111111111","entry_grant":"true","entry_grant_expires_at":"2099-01-01T00:00:00Z"}',
+  '{"sub":"11111111-1111-4111-8111-111111111111","session_id":"test-session"}',
   true
 );
 select set_config(
@@ -22,6 +22,28 @@ set local role authenticated;
 commit;
 ```
 
+테스트용 `entry_grants` 행도 생성한다.
+
+```sql
+insert into public.entry_grants (
+  grant_token_hash,
+  selected_profile_id,
+  auth_uid,
+  auth_session_id,
+  expires_at,
+  selected_at,
+  bound_at
+) values (
+  repeat('a', 64),
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  'test-session',
+  now() + interval '1 day',
+  now(),
+  now()
+);
+```
+
 테스트용 현재 시간과 이벤트 개봉 시간을 조정할 때는 별도 테스트 DB에서 `event_settings.open_at`을 변경한다.
 
 ## 테이블 권한
@@ -29,9 +51,9 @@ commit;
 | 번호 | 시나리오 | 기대 결과 |
 | --- | --- | --- |
 | T01 | 비인증 사용자가 `profiles` 조회 | 0행 또는 권한 오류 |
-| T02 | 입장 허가 claim이 없는 인증 사용자가 조회 | 0행 |
-| T03 | 등록된 사용자가 `profiles` 조회 | 5명 조회 |
-| T04 | 미등록 인증 사용자가 조회 | 0행 |
+| T02 | 세션 허가 행이 없는 인증 사용자가 조회 | 0행 |
+| T03 | 등록된 사용자가 현재 session_id와 일치하는 허가 행으로 조회 | 5명 조회 |
+| T04 | session_id가 다른 인증 사용자가 조회 | 0행 |
 | T05 | 일반 사용자가 프로필 생성 또는 변경 | 권한 오류 |
 | T06 | 일반 사용자가 이벤트 설정 변경 | 권한 오류 |
 | T07 | 등록된 사용자가 본인 편지 임시 저장 | 성공 |

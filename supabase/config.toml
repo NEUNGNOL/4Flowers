@@ -1,0 +1,19 @@
+project_id = "4flowers"
+
+[functions.verify-entry-key]
+verify_jwt = false
+
+[functions.get-entry-users]
+verify_jwt = false
+
+[functions.select-entry-user]
+verify_jwt = false
+
+[functions.bind-entry-grant]
+verify_jwt = true
+
+[functions.get-registration-status]
+verify_jwt = true
+
+[functions.register-participant]
+verify_jwt = true

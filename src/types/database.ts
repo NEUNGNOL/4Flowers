@@ -54,7 +54,8 @@ export interface Database {
         Row: {
           id: string
           sender_id: string
-          receiver_id: string
+          receiver_id: string | null
+          receiver_slot_id: string | null
           content: string
           photo_path: string | null
           youtube_id: string | null
@@ -65,7 +66,8 @@ export interface Database {
         Insert: {
           id?: string
           sender_id: string
-          receiver_id: string
+          receiver_id?: string | null
+          receiver_slot_id?: string | null
           content?: string
           photo_path?: string | null
           youtube_id?: string | null
@@ -76,7 +78,8 @@ export interface Database {
         Update: {
           id?: string
           sender_id?: string
-          receiver_id?: string
+          receiver_id?: string | null
+          receiver_slot_id?: string | null
           content?: string
           photo_path?: string | null
           youtube_id?: string | null
@@ -158,6 +161,161 @@ export interface Database {
         }
         Relationships: []
       }
+      participant_slots: {
+        Row: {
+          id: string
+          name: string
+          birthday: string
+          flower_name: string
+          flower_meaning: string
+          theme_color: string
+          flower_asset: string
+          claimed_by: string | null
+          claimed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          birthday: string
+          flower_name: string
+          flower_meaning: string
+          theme_color: string
+          flower_asset: string
+          claimed_by?: string | null
+          claimed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          birthday?: string
+          flower_name?: string
+          flower_meaning?: string
+          theme_color?: string
+          flower_asset?: string
+          claimed_by?: string | null
+          claimed_at?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'participant_slots_claimed_by_fkey'
+            columns: ['claimed_by']
+            isOneToOne: false
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      participant_invites: {
+        Row: {
+          slot_id: string
+          code_hash: string
+          created_at: string
+        }
+        Insert: {
+          slot_id: string
+          code_hash: string
+          created_at?: string
+        }
+        Update: {
+          slot_id?: string
+          code_hash?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      participant_registration_attempts: {
+        Row: {
+          id: string
+          auth_uid: string
+          attempted_at: string
+          is_success: boolean
+        }
+        Insert: {
+          id?: string
+          auth_uid: string
+          attempted_at?: string
+          is_success?: boolean
+        }
+        Update: {
+          id?: string
+          auth_uid?: string
+          attempted_at?: string
+          is_success?: boolean
+        }
+        Relationships: []
+      }
+      entry_grants: {
+        Row: {
+          id: string
+          grant_token_hash: string
+          selected_profile_id: string | null
+          auth_uid: string | null
+          auth_session_id: string | null
+          expires_at: string
+          selected_at: string | null
+          bound_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          grant_token_hash: string
+          selected_profile_id?: string | null
+          auth_uid?: string | null
+          auth_session_id?: string | null
+          expires_at: string
+          selected_at?: string | null
+          bound_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          grant_token_hash?: string
+          selected_profile_id?: string | null
+          auth_uid?: string | null
+          auth_session_id?: string | null
+          expires_at?: string
+          selected_at?: string | null
+          bound_at?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'entry_grants_selected_profile_id_fkey'
+            columns: ['selected_profile_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'entry_grants_auth_uid_fkey'
+            columns: ['auth_uid']
+            isOneToOne: false
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      entry_attempts: {
+        Row: {
+          id: string
+          ip_hash: string
+          attempted_at: string
+        }
+        Insert: {
+          id?: string
+          ip_hash: string
+          attempted_at?: string
+        }
+        Update: {
+          id?: string
+          ip_hash?: string
+          attempted_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -188,6 +346,14 @@ export interface Database {
       can_read_letter_photo: {
         Args: { object_name: string }
         Returns: boolean
+      }
+      get_registration_status: {
+        Args: Record<string, never>
+        Returns: Array<{
+          slot_id: string
+          name: string
+          claimed: boolean
+        }>
       }
     }
     Enums: Record<string, never>
