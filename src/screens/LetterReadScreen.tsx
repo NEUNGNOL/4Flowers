@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { FlowerIllustration } from '../components/FlowerIllustration'
+import { YouTubePlayer } from '../components/YouTubePlayer'
 import type { IncomingLetter } from '../types/mailbox'
 
 interface LetterReadScreenProps {
@@ -53,16 +54,6 @@ export function LetterReadScreen({
     () => letter.youtubeId ? extractYouTubeId(letter.youtubeId) : null,
     [letter.youtubeId],
   )
-  const [showPlayer, setShowPlayer] = useState(false)
-
-  useEffect(() => {
-    const stopPlayers = () => {
-      setShowPlayer(false)
-    }
-
-    window.addEventListener('blur', stopPlayers)
-    return () => window.removeEventListener('blur', stopPlayers)
-  }, [])
 
   return (
     <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-5 pb-24 pt-7">
@@ -93,33 +84,10 @@ export function LetterReadScreen({
             <h2 className="font-serif text-lg text-[#51483F]">
               너에게 들려주고 싶은 노래
             </h2>
-            {showPlayer ? (
-              <div className="mt-4 aspect-video">
-                <iframe
-                  title={`${letter.senderName}님의 편지 음악`}
-                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowPlayer(true)}
-                className="mt-4 flex aspect-video w-full items-center justify-center border border-[#D7C8B6] bg-[#FFFCF6] text-sm text-[#A67C70]"
-              >
-                음악 재생하기
-              </button>
-            )}
-            <a
-              href={`https://www.youtube.com/watch?v=${youtubeId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 block text-xs text-[#938579] underline"
-            >
-              YouTube에서 열기
-            </a>
+            <YouTubePlayer
+              youtubeId={youtubeId}
+              title={`${letter.senderName}님의 편지 음악`}
+            />
           </section>
         ) : null}
 

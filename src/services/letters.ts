@@ -1,4 +1,4 @@
-import { getSupabaseClient, isSupabaseConfigured } from './supabase'
+import { getSupabaseClient } from './supabase'
 import type { LetterRecord } from '../types/letter'
 
 interface LetterWriteInput {
@@ -49,12 +49,19 @@ async function compressImage(file: File) {
 
 function createRealLetterService(): LetterService {
   const supabase = getSupabaseClient()
+  const uploadedFiles = new WeakMap<File, string>()
 
   return {
     async listDrafts() {
+      const { data: session } = await supabase.auth.getSession()
+      if (!session.session) {
+        throw new Error('로그인이 필요해요.')
+      }
+
       const { data, error } = await supabase
         .from('letters')
         .select('*')
+        .eq('sender_id', session.session.user.id)
         .order('updated_at', { ascending: false })
 
       if (error) {
@@ -97,7 +104,7 @@ function createRealLetterService(): LetterService {
 
       const existing = await supabase
         .from('letters')
-        .select('photo_path')
+        .select('photo_path, is_sealed')
         .eq('id', input.id)
         .maybeSingle()
 
@@ -105,10 +112,34 @@ function createRealLetterService(): LetterService {
         throw existing.error
       }
 
+      if (existing.data?.is_sealed) {
+        throw new Error('이미 봉인된 편지예요.')
+      }
+
+      if (!existing.data) {
+        const { error: insertError } = await supabase
+          .from('letters')
+          .insert({
+            id: input.id,
+            sender_id: senderId,
+            receiver_slot_id: input.receiverSlotId,
+            content: input.content,
+            youtube_id: input.youtubeId,
+            is_sealed: false,
+          })
+
+        if (insertError) {
+          throw insertError
+        }
+      }
+
       const previousPhotoPath = existing.data?.photo_path ?? null
       let photoPath = previousPhotoPath
 
-      if (input.photoFile) {
+      if (
+        input.photoFile
+        && uploadedFiles.get(input.photoFile) !== previousPhotoPath
+      ) {
         const compressed = await compressImage(input.photoFile)
         const filename = `${crypto.randomUUID()}.webp`
         const nextPath = `${senderId}/${input.id}/${filename}`
@@ -130,19 +161,16 @@ function createRealLetterService(): LetterService {
 
       const saved = await supabase
         .from('letters')
-        .upsert(
-          {
-            id: input.id,
-            sender_id: senderId,
-            receiver_slot_id: input.receiverSlotId,
-            receiver_id: null,
-            content: input.content,
-            photo_path: photoPath,
-            youtube_id: input.youtubeId,
-            is_sealed: input.isSealed,
-          },
-          { onConflict: 'id' },
-        )
+        .update({
+          content: input.content,
+          photo_path: photoPath,
+          youtube_id: input.youtubeId,
+          is_sealed: input.isSealed,
+        })
+        .eq('sender_id', senderId)
+        .eq('id', input.id)
+        .eq('receiver_slot_id', input.receiverSlotId)
+        .eq('is_sealed', false)
         .select()
         .single()
 
@@ -150,14 +178,25 @@ function createRealLetterService(): LetterService {
         throw saved.error
       }
 
+      if (input.photoFile && photoPath) {
+        uploadedFiles.set(input.photoFile, photoPath)
+      }
+
       if (
         previousPhotoPath
         && previousPhotoPath !== photoPath
         && !previousPhotoPath.endsWith('/placeholder')
       ) {
-        await supabase.storage
-          .from('letter-photos')
-          .remove([previousPhotoPath])
+        try {
+          const cleanup = await supabase.storage
+            .from('letter-photos')
+            .remove([previousPhotoPath])
+          if (cleanup.error) {
+            console.warn('이전 사진 정리 보류')
+          }
+        } catch {
+          console.warn('이전 사진 정리 보류')
+        }
       }
 
       return {
@@ -220,11 +259,24 @@ function createMockLetterService(): LetterService {
     async save(input) {
       const records = read()
       const existingIndex = records.findIndex((record) => record.id === input.id)
+      if (records[existingIndex]?.isSealed) {
+        throw new Error('이미 봉인된 편지예요.')
+      }
+
       const record: LetterRecord = {
         id: input.id,
         receiverSlotId: input.receiverSlotId,
         content: input.content,
-        photoPath: input.photoFile ? URL.createObjectURL(input.photoFile) : null,
+        photoPath: input.photoFile
+          ? await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader()
+              reader.onload = () => resolve(String(reader.result))
+              reader.onerror = reject
+              reader.readAsDataURL(input.photoFile!)
+            })
+          : input.photoRemoved
+            ? null
+            : records[existingIndex]?.photoPath ?? null,
         youtubeId: input.youtubeId,
         isSealed: input.isSealed,
         updatedAt: new Date().toISOString(),
@@ -245,13 +297,14 @@ function createMockLetterService(): LetterService {
     },
 
     async deleteDraft(id) {
-      write(read().filter((record) => record.id !== id))
+      write(read().filter((record) => record.id !== id || record.isSealed))
     },
   }
 }
 
 export function createLetterService(): LetterService {
-  return import.meta.env.DEV && !isSupabaseConfigured
+  return import.meta.env.DEV
+    && import.meta.env.VITE_USE_REAL_AUTH !== 'true'
     ? createMockLetterService()
     : createRealLetterService()
 }

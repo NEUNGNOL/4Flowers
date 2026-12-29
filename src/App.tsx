@@ -17,17 +17,52 @@ import type { IncomingLetter } from './types/mailbox'
 import { useEffect, useMemo, useState } from 'react'
 
 function AppContent() {
-  const { stage } = useAuth()
+  const { stage, selectedProfileId } = useAuth()
   const [showIntro, setShowIntro] = useState(true)
-  const [eventOpen, setEventOpen] = useState(false)
-  const [eventChecked, setEventChecked] = useState(false)
-  const [incomingLetters, setIncomingLetters] = useState<IncomingLetter[]>([])
-  const [selectedIncomingLetter, setSelectedIncomingLetter] =
-    useState<IncomingLetter | null>(null)
-  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null)
+  const [eventStatus, setEventStatus] = useState<{
+    accountId: string | null
+    open: boolean
+    checked: boolean
+    error: boolean
+  }>({
+    accountId: null,
+    open: false,
+    checked: false,
+    error: false,
+  })
+  const [mailboxState, setMailboxState] = useState<{
+    accountId: string | null
+    status: 'idle' | 'loading' | 'ready' | 'error'
+    letters: IncomingLetter[]
+  }>({
+    accountId: null,
+    status: 'idle',
+    letters: [],
+  })
+  const [selectedIncomingLetterState, setSelectedIncomingLetterState] =
+    useState<{ accountId: string; letter: IncomingLetter } | null>(null)
+  const [selectedPhoto, setSelectedPhoto] = useState<{
+    letterId: string
+    url: string
+  } | null>(null)
   const [showEnding, setShowEnding] = useState(false)
   const [showDeliveryIntro, setShowDeliveryIntro] = useState(true)
   const mailboxService = useMemo(() => createMailboxService(), [])
+
+  const eventOpen =
+    eventStatus.accountId === selectedProfileId && eventStatus.open
+  const eventChecked =
+    eventStatus.accountId === selectedProfileId && eventStatus.checked
+  const eventError =
+    eventStatus.accountId === selectedProfileId && eventStatus.error
+  const incomingLetters =
+    mailboxState.accountId === selectedProfileId
+      ? mailboxState.letters
+      : []
+  const selectedIncomingLetter =
+    selectedIncomingLetterState?.accountId === selectedProfileId
+      ? selectedIncomingLetterState.letter
+      : null
 
   useEffect(() => {
     if (stage !== 'authenticated') {
@@ -39,11 +74,21 @@ function AppContent() {
       try {
         const open = await mailboxService.isEventOpen()
         if (active) {
-          setEventOpen(open)
+          setEventStatus({
+            accountId: selectedProfileId,
+            open,
+            checked: true,
+            error: false,
+          })
         }
-      } finally {
+      } catch {
         if (active) {
-          setEventChecked(true)
+          setEventStatus({
+            accountId: selectedProfileId,
+            open: false,
+            checked: true,
+            error: true,
+          })
         }
       }
     }
@@ -62,7 +107,7 @@ function AppContent() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [mailboxService, stage])
+  }, [mailboxService, selectedProfileId, stage])
 
   useEffect(() => {
     if (!eventOpen) {
@@ -70,16 +115,31 @@ function AppContent() {
     }
 
     let active = true
-    void mailboxService.listIncoming().then((letters) => {
-      if (active) {
-        setIncomingLetters(letters)
-      }
-    })
+    void mailboxService
+      .listIncoming()
+      .then((letters) => {
+        if (active) {
+          setMailboxState({
+            accountId: selectedProfileId,
+            status: 'ready',
+            letters,
+          })
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setMailboxState({
+            accountId: selectedProfileId,
+            status: 'error',
+            letters: [],
+          })
+        }
+      })
 
     return () => {
       active = false
     }
-  }, [eventOpen, mailboxService])
+  }, [eventOpen, mailboxService, selectedProfileId])
 
   useEffect(() => {
     if (!selectedIncomingLetter?.photoPath) {
@@ -91,19 +151,22 @@ function AppContent() {
       .getPhotoUrl(selectedIncomingLetter.photoPath)
       .then((url) => {
         if (active) {
-          setSelectedPhotoUrl(url)
+          setSelectedPhoto({
+            letterId: selectedIncomingLetter.id,
+            url,
+          })
         }
       })
       .catch(() => {
         if (active) {
-          setSelectedPhotoUrl(null)
+          setSelectedPhoto(null)
         }
       })
 
     return () => {
       active = false
     }
-  }, [mailboxService, selectedIncomingLetter?.photoPath])
+  }, [mailboxService, selectedIncomingLetter])
 
   if (stage === 'loading') {
     return <AuthLoadingScreen />
@@ -134,7 +197,52 @@ function AppContent() {
       return <AuthLoadingScreen />
     }
 
+    if (eventError) {
+      return (
+        <main className="grid min-h-dvh place-items-center bg-[#F8F4EC] px-6 text-center">
+          <div>
+            <p className="font-serif text-lg text-[#51483F]">
+              개봉 상태를 확인하지 못했어요.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 text-sm text-[#A67C70]"
+            >
+              다시 확인하기
+            </button>
+          </div>
+        </main>
+      )
+    }
+
     if (eventOpen) {
+      if (mailboxState.accountId !== selectedProfileId
+        || mailboxState.status === 'idle'
+        || mailboxState.status === 'loading') {
+        return <AuthLoadingScreen />
+      }
+
+      if (mailboxState.accountId === selectedProfileId
+        && mailboxState.status === 'error') {
+        return (
+          <main className="grid min-h-dvh place-items-center bg-[#F8F4EC] px-6 text-center">
+            <div>
+              <p className="font-serif text-lg text-[#51483F]">
+                편지함을 불러오지 못했어요.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="mt-6 text-sm text-[#A67C70]"
+              >
+                다시 시도하기
+              </button>
+            </div>
+          </main>
+        )
+      }
+
       if (showEnding) {
         return <EndingScreen onBack={() => setShowEnding(false)} />
       }
@@ -143,8 +251,12 @@ function AppContent() {
         return (
           <LetterReadScreen
             letter={selectedIncomingLetter}
-            photoUrl={selectedPhotoUrl}
-            onBack={() => setSelectedIncomingLetter(null)}
+            photoUrl={
+              selectedPhoto?.letterId === selectedIncomingLetter.id
+                ? selectedPhoto.url
+                : null
+            }
+            onBack={() => setSelectedIncomingLetterState(null)}
           />
         )
       }
@@ -162,15 +274,19 @@ function AppContent() {
         <MailboxScreen
           letters={incomingLetters}
           onOpen={(letter) => {
-            setSelectedIncomingLetter(letter)
+            setSelectedIncomingLetterState({
+              accountId: selectedProfileId ?? '',
+              letter,
+            })
             const recordReadWithRetry = async (attempt: number) => {
               try {
                 await mailboxService.recordRead(letter.id)
-                setIncomingLetters((current) =>
-                  current.map((item) =>
+                setMailboxState((current) => ({
+                  ...current,
+                  letters: current.letters.map((item) =>
                     item.id === letter.id ? { ...item, isRead: true } : item,
                   ),
-                )
+                }))
               } catch {
                 if (attempt < 3) {
                   window.setTimeout(

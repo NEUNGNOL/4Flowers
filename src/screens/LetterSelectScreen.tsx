@@ -18,7 +18,7 @@ export function LetterSelectScreen({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [drafts, setDrafts] = useState<LetterRecord[]>([])
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
-  const [allSealed, setAllSealed] = useState(false)
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
   const letterService = useMemo(() => createLetterService(), [])
 
   const receivers = useMemo(
@@ -31,10 +31,14 @@ export function LetterSelectScreen({
 
   useEffect(() => {
     let active = true
-    void letterService.listDrafts()    .then((records) => {
+    void letterService.listDrafts().then((records) => {
       if (active) {
         setDrafts(records)
-        setAllSealed(records.filter((record) => record.isSealed).length === 4)
+        setLoadState('ready')
+      }
+    }).catch(() => {
+      if (active) {
+        setLoadState('error')
       }
     })
 
@@ -61,6 +65,8 @@ export function LetterSelectScreen({
     (draft) => draft.isSealed,
   ).length
 
+  const allSealed = completedDraftCount === 4 && selectedIndex === null
+
   const selectedReceiver = selectedIndex === null
     ? null
     : receivers[selectedIndex]
@@ -81,7 +87,11 @@ export function LetterSelectScreen({
             setPhotoUrl(url)
           }
         })
-        .catch(() => setPhotoUrl(null))
+        .catch(() => {
+          if (active) {
+            setPhotoUrl(null)
+          }
+        })
     }
 
     return () => {
@@ -117,29 +127,29 @@ export function LetterSelectScreen({
     [letterService],
   )
 
-  const unsealLetter = useCallback(
-    async (payload: LetterDraftPayload) => {
-      const saved = await letterService.save({
-        ...payload,
-        isSealed: false,
-      })
-      setDrafts((current) => [
-        ...current.filter((draft) => draft.id !== saved.id),
-        saved,
-      ])
-    },
-    [letterService],
-  )
+  if (loadState !== 'ready') {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-[#F8F4EC]">
+        {loadState === 'loading'
+          ? '편지를 불러오는 중…'
+          : (
+              <button type="button" onClick={() => window.location.reload()}>
+                편지를 불러오지 못했어요. 다시 시도하기
+              </button>
+            )}
+      </main>
+    )
+  }
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-[#F8F4EC] px-5 py-10">
-      <button
+    <main className={selectedReceiver ? 'relative min-h-dvh bg-[#F8F4EC]' : 'relative min-h-dvh overflow-hidden bg-[#F8F4EC] px-5 py-10'}>
+      {!selectedReceiver && <button
         type="button"
         onClick={onReplayIntro}
         className="absolute left-5 top-5 text-xs text-[#938579]"
       >
         인트로 다시 보기
-      </button>
+      </button>}
 
       <AnimatePresence>
         {allSealed ? (
@@ -172,7 +182,7 @@ export function LetterSelectScreen({
                       )
                       if (receiverIndex >= 0) {
                         setSelectedIndex(receiverIndex)
-                        setAllSealed(false)
+                        setPhotoUrl(null)
                       }
                     }}
                     className="block w-full border-b border-[#D7C8B6] py-3 text-sm text-[#938579]"
@@ -236,7 +246,6 @@ export function LetterSelectScreen({
               initialPhotoUrl={photoUrl}
               onSaveDraft={saveDraft}
               onSeal={sealLetter}
-              onUnseal={unsealLetter}
               onBack={() => setSelectedIndex(null)}
             />
           </motion.section>

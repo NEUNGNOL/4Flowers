@@ -27,19 +27,19 @@ export function LetterPhotoPicker({
   useEffect(() => {
     const url = previewUrl
     return () => {
-      if (url) {
+      if (url && photoFile) {
         URL.revokeObjectURL(url)
       }
     }
-  }, [previewUrl])
+  }, [previewUrl, photoFile])
 
   function handleFileChange(file: File | null) {
     if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      onChange(null)
       setFileError('JPEG, PNG 또는 WebP 사진만 선택할 수 있어요.')
       return
     }
 
+    if (!file) return
     setFileError(null)
     onChange(file)
   }
@@ -50,7 +50,7 @@ export function LetterPhotoPicker({
         <h2 id="photo-title" className="font-serif text-lg text-[#51483F]">
           함께할 사진 한 장
         </h2>
-        {photoFile ? (
+        {previewUrl && !disabled ? (
           <button
             type="button"
             disabled={disabled}
@@ -71,7 +71,6 @@ export function LetterPhotoPicker({
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        capture="environment"
         disabled={disabled}
         onChange={(event) =>
           handleFileChange(event.target.files?.[0] ?? null)
@@ -99,7 +98,7 @@ export function LetterPhotoPicker({
               onClick={() => inputRef.current?.click()}
               className="block w-full py-3 text-xs text-[#938579]"
             >
-              사진 교체
+              {disabled ? '사진' : '사진 교체'}
             </button>
           </motion.div>
         ) : (

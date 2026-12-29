@@ -20,6 +20,5 @@ export interface LetterRecord {
 export interface LetterWriteCallbacks {
   onSaveDraft(payload: LetterDraftPayload): Promise<void>
   onSeal(payload: LetterDraftPayload): Promise<void>
-  onUnseal?(payload: LetterDraftPayload): Promise<void>
   onBack(): void
 }

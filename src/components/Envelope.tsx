@@ -46,7 +46,7 @@ export function Envelope({
       whileHover={{ scale: 1.025 }}
       whileTap={{ scale: 0.97 }}
       onClick={onSelect}
-      className="relative isolate aspect-[1.4/1] w-full overflow-visible text-left"
+      className="relative isolate aspect-[4/5] w-full overflow-visible text-left"
       aria-label={`${name}에게 편지 쓰기, ${statusText[status]}`}
     >
       <div className="absolute inset-x-1 bottom-1 top-1 rotate-[0.25deg] bg-[#FFFCF6] shadow-[0_14px_34px_rgba(81,72,63,0.16)]" />
@@ -57,10 +57,6 @@ export function Envelope({
             animate={{ y: 4 }}
             className="absolute inset-x-4 top-2 h-24 border border-[#D7C8B6] bg-[#FFF9ED]"
           />
-        ) : null}
-
-        {status === 'sealed' ? (
-          <div className="absolute right-5 top-16 h-9 w-9 rounded-full border-4 border-double border-[#9A5F59] bg-[#A67C70] opacity-90" />
         ) : null}
 
         <div
@@ -83,7 +79,7 @@ export function Envelope({
       <motion.div
         initial={{ rotate: -8, y: -2 }}
         animate={{ rotate: -8, y: -2 }}
-        className="pointer-events-none absolute -right-1 top-1 z-20 h-[78%] w-[35%]"
+        className="pointer-events-none absolute right-[13%] top-[3%] z-20 h-[62%] w-[70%]"
       >
         <FlowerIllustration
           flowerName={flowerName}
@@ -93,7 +89,7 @@ export function Envelope({
         <div className="absolute bottom-[18%] left-[12%] h-3 w-10 -rotate-12 rounded-[2px] bg-[#E8DCC6]/75" />
       </motion.div>
 
-      <div className="absolute bottom-4 left-5 z-30 max-w-[58%]">
+      <div className="absolute bottom-5 left-5 z-30 max-w-[62%]">
         <p className="font-serif text-lg leading-tight text-[#51483F]">
           To. {name}
         </p>
@@ -103,7 +99,7 @@ export function Envelope({
       </div>
 
       {status === 'sealed' ? (
-        <div className="absolute bottom-3 right-4 z-40 h-10 w-10 rounded-full border-4 border-double border-[#8F514D] bg-[#A67C70] shadow-md" />
+        <div className="absolute bottom-4 right-3 z-40 h-8 w-8 rounded-full border-4 border-double border-[#8F514D] bg-[#A67C70] shadow-md" />
       ) : null}
     </motion.button>
   )

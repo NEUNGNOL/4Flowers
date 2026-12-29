@@ -27,7 +27,7 @@ begin
   if new.receiver_id is distinct from auth.uid()
     or not public.can_read_letter(new.letter_id) then
     raise exception 'Not an opened letter for this recipient';
-  end;
+  end if;
 
   new.opened_at := now();
   return new;
