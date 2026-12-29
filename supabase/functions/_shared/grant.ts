@@ -3,7 +3,7 @@ export function normalizeEntryKey(value: unknown) {
     return null
   }
 
-  const normalized = value.trim()
+  const normalized = value.trim().normalize('NFC')
   return normalized.length > 0 ? normalized : null
 }
 

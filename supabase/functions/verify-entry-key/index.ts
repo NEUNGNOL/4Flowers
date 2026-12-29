@@ -70,7 +70,39 @@ Deno.serve(async (request) => {
   }
 
   if ((count ?? 0) >= 5) {
-    return errorResponse(request, 'Too many requests', 429)
+    const oldestFailure = await supabase
+      .from('entry_attempts')
+      .select('attempted_at')
+      .eq('ip_hash', ipHash)
+      .eq('is_success', false)
+      .gte('attempted_at', cutoff)
+      .order('attempted_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+
+    const retryAt = oldestFailure.data?.attempted_at
+      ? new Date(
+          new Date(oldestFailure.data.attempted_at).getTime()
+            + 10 * 60 * 1000,
+        )
+      : new Date(Date.now() + 10 * 60 * 1000)
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((retryAt.getTime() - Date.now()) / 1000),
+    )
+
+    return new Response(
+      JSON.stringify({ error: 'Too many requests' }),
+      {
+        status: 429,
+        headers: {
+          ...corsHeaders(request),
+          'Content-Type': 'application/json',
+          'Retry-After': String(retryAfterSeconds),
+          'Cache-Control': 'no-store',
+        },
+      },
+    )
   }
 
   const isValid = await constantTimeEqual(entryKey, entryKeySecret)

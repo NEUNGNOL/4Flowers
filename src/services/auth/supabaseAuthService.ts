@@ -24,6 +24,26 @@ function getErrorStatus(error: unknown) {
     : null
 }
 
+function getRetryAfterSeconds(error: unknown): number | null {
+  if (typeof error !== 'object' || error === null) {
+    return null
+  }
+
+  const context = 'context' in error ? error.context : null
+  if (
+    typeof context === 'object'
+    && context !== null
+    && 'headers' in context
+    && context.headers instanceof Headers
+  ) {
+    const value = context.headers.get('retry-after')
+    const seconds = value ? Number(value) : Number.NaN
+    return Number.isFinite(seconds) ? seconds : null
+  }
+
+  return null
+}
+
 type EntryKeyErrorCode =
   | 'INVALID_ENTRY_KEY'
   | 'JWT_AUTH_ERROR'
@@ -68,11 +88,16 @@ function getEntryKeyErrorCode(
   return 'UNKNOWN_ERROR'
 }
 
-function createEntryKeyError(code: EntryKeyErrorCode) {
+function createEntryKeyError(
+  code: EntryKeyErrorCode,
+  retryAfterSeconds: number | null = null,
+) {
   const messages: Record<EntryKeyErrorCode, string> = {
     INVALID_ENTRY_KEY: '아직 생존을 증명하지 못했어요.',
     JWT_AUTH_ERROR: '인증 정보를 확인하지 못했어요. 다시 로그인해 주세요.',
-    RATE_LIMITED: '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
+    RATE_LIMITED: retryAfterSeconds
+      ? `${Math.ceil(retryAfterSeconds / 60)}분 후 다시 시도해 주세요.`
+      : '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
     SERVER_CONFIGURATION_ERROR: '서버 설정을 확인할 수 없어요.',
     NETWORK_ERROR: '네트워크가 불안정해요. 잠시 후 다시 시도해 주세요.',
     UNKNOWN_ERROR: '입장 요청을 처리하지 못했어요.',
@@ -86,22 +111,26 @@ export function createSupabaseAuthService(): AuthService {
 
   return {
     async verifyEntryKey(entryKey) {
+      const normalizedEntryKey = entryKey.trim().normalize('NFC')
       const { data, error } = await supabase.functions.invoke(
         'verify-entry-key',
         {
-          body: { entryKey },
+          body: { entryKey: normalizedEntryKey },
         },
       )
 
       if (error || !data?.grantToken) {
         const status = getErrorStatus(error)
+        const retryAfterSeconds = getRetryAfterSeconds(error)
         if (import.meta.env.DEV) {
           console.warn('[Auth] verify-entry-key response', {
             status,
             code: getEntryKeyErrorCode(error, status),
+            hasRetryAfter: retryAfterSeconds !== null,
           })
         }
-        throw createEntryKeyError(getEntryKeyErrorCode(error, status))
+        const code = getEntryKeyErrorCode(error, status)
+        throw createEntryKeyError(code, retryAfterSeconds)
       }
 
       return { grantToken: data.grantToken as string }

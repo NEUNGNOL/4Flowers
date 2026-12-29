@@ -1,12 +1,19 @@
 import { motion } from 'motion/react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { FlowerPetals } from '../components/FlowerPetals'
 import { useAuth } from '../hooks/useAuth'
 
 export function EntryScreen() {
   const { verifyEntryKey } = useAuth()
-  const [entryKey, setEntryKey] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const composing = useRef(false)
+  const pending = useRef(false)
+  const [visible, setVisible] = useState(false)
+  const [hasText, setHasText] = useState(false)
+  const canMask =
+    typeof CSS !== 'undefined'
+    && CSS.supports('-webkit-text-security', 'disc')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [shakeCount, setShakeCount] = useState(0)
@@ -14,10 +21,16 @@ export function EntryScreen() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting) {
+    if (pending.current || composing.current) {
       return
     }
 
+    const entryKey = input.current?.value.trim().normalize('NFC')
+    if (!entryKey) {
+      return
+    }
+
+    pending.current = true
     setSubmitting(true)
     setError(null)
 
@@ -33,9 +46,21 @@ export function EntryScreen() {
           : caughtError instanceof Error
             ? caughtError.message
             : '입장 요청을 처리하지 못했어요.'
-      setError(message)
+      setError(
+        caughtError instanceof Error
+          && caughtError.message === 'RATE_LIMITED'
+          && typeof caughtError.cause === 'string'
+          ? caughtError.cause
+          : caughtError instanceof Error
+            && caughtError.message === 'RATE_LIMITED'
+            ? '입장이 잠시 제한됐어요. 잠시 후 다시 시도해 주세요.'
+            : message,
+      )
+      composing.current = false
+      setHasText(false)
       setShakeCount((count) => count + 1)
     } finally {
+      pending.current = false
       setSubmitting(false)
     }
   }
@@ -86,9 +111,40 @@ export function EntryScreen() {
             transition={{ duration: 0.38 }}
           >
             <input
-              type="password"
-              value={entryKey}
-              onChange={(event) => setEntryKey(event.target.value)}
+              ref={input}
+              type={canMask || visible ? 'text' : 'password'}
+              lang="ko"
+              inputMode="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              style={
+                canMask && !visible
+                  ? { WebkitTextSecurity: 'disc' } as React.CSSProperties
+                  : undefined
+              }
+              onChange={(event) =>
+                setHasText(Boolean(event.currentTarget.value.trim()))
+              }
+              onCompositionStart={() => {
+                composing.current = true
+              }}
+              onCompositionEnd={(event) => {
+                composing.current = false
+                setHasText(Boolean(event.currentTarget.value.trim()))
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter'
+                  && (
+                    composing.current
+                    || event.nativeEvent.isComposing
+                    || event.nativeEvent.keyCode === 229
+                  )
+                ) {
+                  event.preventDefault()
+                }
+              }}
               placeholder="비밀의 단어"
               autoComplete="off"
               disabled={submitting}
@@ -96,6 +152,16 @@ export function EntryScreen() {
               className="w-full border-0 border-b border-[#b49d84] bg-transparent px-1 py-4 text-center text-lg text-[#40372f] outline-none placeholder:text-[#a69380] focus:border-[#765b48]"
             />
           </motion.div>
+
+          <button
+            type="button"
+            disabled={submitting}
+            aria-pressed={visible}
+            onClick={() => setVisible((value) => !value)}
+            className="mt-2 px-3 py-2 text-sm text-[#756556]"
+          >
+            {visible ? '입력한 단어 숨기기' : '입력한 단어 보기'}
+          </button>
 
           <p
             role="alert"
@@ -106,7 +172,7 @@ export function EntryScreen() {
 
           <button
             type="submit"
-            disabled={submitting || entryKey.trim().length === 0}
+            disabled={submitting || !hasText}
             className="mt-6 text-sm tracking-[0.18em] text-[#665449] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitting ? '입장하는 중...' : '입장하기'}
