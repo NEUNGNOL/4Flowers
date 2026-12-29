@@ -28,7 +28,7 @@ Deno.serve(async (request) => {
     return errorResponse(request, 'Method Not Allowed', 405)
   }
 
-  const entryKeySecret = Deno.env.get('ENTRY_KEY_SECRET')
+  const entryKeySecret = normalizeEntryKey(Deno.env.get('ENTRY_KEY_SECRET'))
   if (!entryKeySecret) {
     return errorResponse(request, 'Server configuration is incomplete', 500)
   }
@@ -99,6 +99,7 @@ Deno.serve(async (request) => {
           ...corsHeaders(request),
           'Content-Type': 'application/json',
           'Retry-After': String(retryAfterSeconds),
+          'Access-Control-Expose-Headers': 'Retry-After',
           'Cache-Control': 'no-store',
         },
       },

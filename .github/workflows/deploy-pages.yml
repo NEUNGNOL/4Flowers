@@ -34,8 +34,25 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Build
-        run: npm run build
+      - name: Validate public settings and build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          node <<'NODE'
+          const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = process.env
+          if (!url || !key) throw Error("Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY")
+          if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)) throw Error("Check the Supabase project URL")
+          let allowed = /^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)
+          if (!allowed && key.split('.').length === 3) {
+            try {
+              const data = JSON.parse(Buffer.from(key.split('.')[1], 'base64url'))
+              allowed = data.role === 'anon'
+            } catch {}
+          }
+          if (!allowed) throw Error("Only Supabase publishable or legacy anon keys are allowed")
+          NODE
+          npm run build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
