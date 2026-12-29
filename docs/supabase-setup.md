@@ -13,6 +13,7 @@
 5. `supabase/migrations/202612290005_entry_attempt_success.sql`
 6. `supabase/migrations/202612290007_participant_registration.sql`
 7. `supabase/migrations/202612290008_letter_write_access.sql`
+8. `supabase/migrations/202612290009_mailbox_reads.sql`
 
 각 파일은 멱등성을 일부 보장하지만, 운영 DB에서는 반드시 백업과 검토 후 실행한다.
 

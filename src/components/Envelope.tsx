@@ -2,7 +2,11 @@ import { motion } from 'motion/react'
 
 import { FlowerIllustration } from './FlowerIllustration'
 
-export type EnvelopeStatus = 'unwritten' | 'draft' | 'sealed'
+export type EnvelopeStatus =
+  | 'unwritten'
+  | 'draft'
+  | 'sealed'
+  | 'read'
 
 interface EnvelopeProps {
   name: string
@@ -17,6 +21,7 @@ const statusText: Record<EnvelopeStatus, string> = {
   unwritten: '미작성',
   draft: '임시 저장',
   sealed: '봉인 완료',
+  read: '열람 완료',
 }
 
 export function Envelope({
