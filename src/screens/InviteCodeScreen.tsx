@@ -38,7 +38,7 @@ export function InviteCodeScreen() {
         <p className="text-xs tracking-[0.22em] text-[#938579]">
           ONE-TIME INVITE
         </p>
-        <h1 className="mt-5 font-serif text-3xl text-[#51483F]">
+        <h1 className="break-keep [overflow-wrap:anywhere] mt-5 font-serif text-3xl text-[#51483F]">
           개인별 초대 코드
         </h1>
         <p className="mt-6 leading-8 text-[#938579]">

@@ -87,7 +87,7 @@ export function EntryScreen() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.42, duration: 0.8 }}
-          className="font-serif text-[2rem] leading-[1.65] text-[#40372f]"
+          className="break-keep [overflow-wrap:anywhere] font-serif text-[clamp(1.55rem,7vw,2rem)] leading-[1.65] text-[#40372f]"
         >
           극비 문서를 열람 및 수정을 위해
           <br />

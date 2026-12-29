@@ -15,7 +15,7 @@ export function RegistrationSuccessScreen() {
         <p className="text-xs tracking-[0.22em] text-[#938579]">
           REGISTRATION COMPLETE
         </p>
-        <h1 className="mt-6 font-serif text-3xl text-[#51483F]">
+        <h1 className="break-keep [overflow-wrap:anywhere] mt-6 font-serif text-3xl text-[#51483F]">
           자 시작해볼까, {selectedSlot?.name}!
         </h1>
         <button

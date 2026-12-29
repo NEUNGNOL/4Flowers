@@ -61,7 +61,7 @@ export function EndingScreen({ onBack }: EndingScreenProps) {
           <path d="M40 17C-5 -17 1 35 40 17C84 -14 79 35 40 17L28 44M40 17L55 40" />
         </svg>
       </div>
-      <h1 className="font-serif text-2xl">
+      <h1 className="break-keep [overflow-wrap:anywhere] font-serif text-2xl">
         예쁜나이 25살
       </h1>
       <p className="mx-auto my-5 max-w-sm text-sm leading-7 text-[#865D50]">

@@ -212,7 +212,7 @@ export function LetterSelectScreen({
               <p className="text-xs tracking-[0.18em] text-[#938579]">
                 A LETTER FOR YOU
               </p>
-              <h1 className="mt-4 font-serif text-2xl text-[#51483F]">
+              <h1 className="break-keep [overflow-wrap:anywhere] mt-4 font-serif text-2xl text-[#51483F]">
                 생존자를 선택해 주세요
               </h1>
             </header>

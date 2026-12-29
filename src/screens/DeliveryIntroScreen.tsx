@@ -37,11 +37,11 @@ export function DeliveryIntroScreen({
   }, [visibleCount])
 
   return (
-    <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-6 py-14 text-center">
+    <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-4 py-14 text-center">
       <p className="text-xs tracking-[0.22em] text-[#938579]">
         LETTERS ARRIVED
       </p>
-      <section className="mx-auto mt-14 max-w-sm font-serif text-lg leading-[2.1] text-[#51483F]">
+      <section className="mx-auto mt-14 max-w-sm font-serif text-[clamp(1rem,0.5rem+2.5vw,1.125rem)] leading-[1.85] space-y-1 break-keep text-balance [overflow-wrap:anywhere] text-[#51483F]">
         {lines.map((line, index) => (
           <motion.p
             key={line}

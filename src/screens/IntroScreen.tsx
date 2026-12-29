@@ -22,11 +22,11 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
   }, [visibleCount])
 
   return (
-    <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-6 pt-10 pb-16">
+    <main className="min-h-dvh overflow-y-auto bg-[#F8F4EC] px-4 pt-2 pb-[calc(3rem+env(safe-area-inset-bottom))]">
       <button
         type="button"
         onClick={onComplete}
-        className="fixed right-5 top-5 z-20 text-xs tracking-[0.14em] text-[#938579]"
+        className="ml-auto block min-h-11 px-2 text-sm tracking-[0.14em] text-[#938579]"
       >
         건너뛰기
       </button>
@@ -45,7 +45,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
         </p>
       </motion.header>
 
-      <section className="mx-auto mt-6 max-w-sm text-center font-serif text-lg leading-[2.15] text-[#51483F]">
+      <section className="mx-auto mt-6 max-w-sm text-center font-serif text-[clamp(1rem,0.5rem+2.5vw,1.125rem)] leading-[1.85] space-y-1 break-keep text-balance [overflow-wrap:anywhere] text-[#51483F]">
         {introContent.lines.map((line, index) => (
           <motion.p
             key={line}
@@ -72,7 +72,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
           <button
             type="button"
             onClick={onComplete}
-            className="mx-auto block rounded-full bg-[#855649] px-7 py-3 text-sm text-white"
+            className="mx-auto mt-5 block rounded-full bg-[#855649] px-7 py-3 text-sm text-white"
           >
             편지 쓰러 가기 →
           </button>

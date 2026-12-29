@@ -41,7 +41,7 @@ export function RegistrationScreen() {
         <p className="text-xs tracking-[0.22em] text-[#938579]">
           WELCOME, SURVIVOR
         </p>
-        <h1 className="mt-5 font-serif text-3xl text-[#51483F]">
+        <h1 className="break-keep [overflow-wrap:anywhere] mt-5 font-serif text-3xl text-[#51483F]">
           하-아~?
         </h1>
         <p className="mt-6 leading-8 text-[#938579]">
