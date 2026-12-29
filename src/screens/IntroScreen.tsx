@@ -56,7 +56,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
                 : { opacity: 0, y: 7 }
             }
             transition={{ duration: 0.7 }}
-            className={index === 11 ? 'mt-7 text-[#A67C70]' : ''}
+            className={index === introContent.lines.length - 1 ? 'mt-7 text-[#A67C70]' : ''}
           >
             {line}
           </motion.p>
