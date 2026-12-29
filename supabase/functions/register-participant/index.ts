@@ -72,7 +72,7 @@ Deno.serve(async (request) => {
   }
 
   const grantTokenHash = await hashText(grantToken)
-  const { error } = await authClient.rpc('claim_participant_slot', {
+  const { data, error } = await authClient.rpc('claim_participant_slot', {
     p_grant_token_hash: grantTokenHash,
     p_slot_id: body.slotId,
     p_invite_code: inviteCode,
@@ -86,6 +86,10 @@ Deno.serve(async (request) => {
       return errorResponse(request, 'Too many attempts', 429)
     }
 
+    return errorResponse(request, 'Registration could not be completed', 400)
+  }
+
+  if (data !== userData.user.id) {
     return errorResponse(request, 'Registration could not be completed', 400)
   }
 

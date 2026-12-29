@@ -15,9 +15,70 @@ function getErrorStatus(error: unknown) {
     return null
   }
 
-  return 'status' in context && typeof context.status === 'number'
-    ? context.status
+  if ('status' in context && typeof context.status === 'number') {
+    return context.status
+  }
+
+  return 'status' in error && typeof error.status === 'number'
+    ? error.status
     : null
+}
+
+type EntryKeyErrorCode =
+  | 'INVALID_ENTRY_KEY'
+  | 'JWT_AUTH_ERROR'
+  | 'RATE_LIMITED'
+  | 'SERVER_CONFIGURATION_ERROR'
+  | 'NETWORK_ERROR'
+  | 'UNKNOWN_ERROR'
+
+function getEntryKeyErrorCode(
+  error: unknown,
+  status: number | null,
+): EntryKeyErrorCode {
+  if (error instanceof TypeError) {
+    return 'NETWORK_ERROR'
+  }
+
+  if (status === 401) {
+    const message = getErrorMessage(error).toLowerCase()
+    if (
+      message.includes('jwt')
+      || message.includes('authorization')
+      || message.includes('auth')
+    ) {
+      return 'JWT_AUTH_ERROR'
+    }
+
+    return 'INVALID_ENTRY_KEY'
+  }
+
+  if (status === 429) {
+    return 'RATE_LIMITED'
+  }
+
+  if (status === 500 || status === 503) {
+    return 'SERVER_CONFIGURATION_ERROR'
+  }
+
+  if (getErrorMessage(error).toLowerCase().includes('fetch')) {
+    return 'NETWORK_ERROR'
+  }
+
+  return 'UNKNOWN_ERROR'
+}
+
+function createEntryKeyError(code: EntryKeyErrorCode) {
+  const messages: Record<EntryKeyErrorCode, string> = {
+    INVALID_ENTRY_KEY: '아직 생존을 증명하지 못했어요.',
+    JWT_AUTH_ERROR: '인증 정보를 확인하지 못했어요. 다시 로그인해 주세요.',
+    RATE_LIMITED: '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
+    SERVER_CONFIGURATION_ERROR: '서버 설정을 확인할 수 없어요.',
+    NETWORK_ERROR: '네트워크가 불안정해요. 잠시 후 다시 시도해 주세요.',
+    UNKNOWN_ERROR: '입장 요청을 처리하지 못했어요.',
+  }
+
+  return new Error(code, { cause: messages[code] })
 }
 
 export function createSupabaseAuthService(): AuthService {
@@ -33,11 +94,14 @@ export function createSupabaseAuthService(): AuthService {
       )
 
       if (error || !data?.grantToken) {
-        if (getErrorStatus(error) === 401) {
-          throw new Error('INVALID_ENTRY_KEY')
+        const status = getErrorStatus(error)
+        if (import.meta.env.DEV) {
+          console.warn('[Auth] verify-entry-key response', {
+            status,
+            code: getEntryKeyErrorCode(error, status),
+          })
         }
-
-        throw new Error(getErrorMessage(error))
+        throw createEntryKeyError(getEntryKeyErrorCode(error, status))
       }
 
       return { grantToken: data.grantToken as string }
@@ -134,15 +198,22 @@ export function createSupabaseAuthService(): AuthService {
 
     async getProfiles() {
       const { data, error } = await supabase
-        .from('profiles')
-        .select('id, name')
+        .from('participant_slots')
+        .select('id, name, claimed_by, flower_name, flower_asset, theme_color')
         .order('name')
 
       if (error) {
         throw error
       }
 
-      return data
+      return data.map((row) => ({
+        id: row.claimed_by ?? row.id,
+        name: row.name,
+        slotId: row.id,
+        flowerName: row.flower_name,
+        flowerAsset: row.flower_asset,
+        themeColor: row.theme_color,
+      }))
     },
 
     async getRegistrationStatus() {

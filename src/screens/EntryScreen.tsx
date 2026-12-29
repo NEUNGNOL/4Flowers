@@ -26,12 +26,14 @@ export function EntryScreen() {
       setShowPetals(true)
       await new Promise((resolve) => window.setTimeout(resolve, 900))
     } catch (caughtError) {
-      setError(
+      const message =
         caughtError instanceof Error
-          && caughtError.message === 'INVALID_ENTRY_KEY'
-          ? '아직 생존을 증명하지 못했어요.'
-          : '네트워크가 불안정해요. 잠시 후 다시 시도해 주세요.',
-      )
+          && typeof caughtError.cause === 'string'
+          ? caughtError.cause
+          : caughtError instanceof Error
+            ? caughtError.message
+            : '입장 요청을 처리하지 못했어요.'
+      setError(message)
       setShakeCount((count) => count + 1)
     } finally {
       setSubmitting(false)

@@ -107,11 +107,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           const profiles = await service.getProfiles()
+          if (!profiles.some((user) => user.id === session.userId)) {
+            const slots = await service.getRegistrationStatus()
+            if (!grantToken || slots.length === 0) {
+              clearSessionStorage()
+              setStage('entry')
+              setError('입장 키를 다시 입력해 주세요.')
+              return
+            }
+
+            setParticipantSlots(slots)
+            setStage('registration')
+            return
+          }
+
+          clearSessionStorage()
           setUsers(profiles)
           setSelectedProfileId(session.userId)
           setStage('authenticated')
         } catch {
-          setStage('registration')
+          setStage('entry')
+          setError('로그인을 확인하지 못했어요. 다시 시도해 주세요.')
         }
       })()
 
@@ -140,7 +156,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         unsubscribe = service.onAuthStateChange((event) => {
           if (event === 'SIGNED_IN') {
-            void restoreSession(service)
+            window.setTimeout(() => {
+              if (active) {
+                void restoreSession(service)
+              }
+            }, 0)
           } else {
             clearSessionStorage()
             setStage('entry')

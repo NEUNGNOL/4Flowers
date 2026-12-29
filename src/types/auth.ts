@@ -1,6 +1,10 @@
 export interface EntryUser {
+  slotId?: string
   id: string
   name: string
+  flowerName?: string
+  flowerAsset?: string
+  themeColor?: string
 }
 
 export interface AuthSession {

@@ -10,7 +10,7 @@ create table public.participant_slots (
     theme_color ~ '^#[0-9A-Fa-f]{6}$'
   ),
   flower_asset text not null check (char_length(btrim(flower_asset)) > 0),
-  claimed_by uuid unique references auth.users (id) on delete set null,
+  claimed_by uuid unique references auth.users (id) on delete restrict,
   claimed_at timestamptz,
   created_at timestamptz not null default now(),
   constraint participant_slots_claim_pair check (
@@ -215,10 +215,13 @@ begin
     raise exception 'invalid entry grant';
   end;
 
+  perform pg_advisory_xact_lock(hashtextextended(p_auth_uid::text, 0));
+
   select count(*)
   into attempt_count
   from public.participant_registration_attempts
   where auth_uid = p_auth_uid
+    and not is_success
     and attempted_at >= now() - interval '10 minutes';
 
   if attempt_count >= 5 then
@@ -241,12 +244,14 @@ begin
   where slot_id = p_slot_id;
 
   if not found
-    or extensions.crypt(p_invite_code, invite_row.code_hash) <> invite_row.code_hash then
+    or p_invite_code is null
+    or octet_length(p_invite_code) not between 1 and 72
+    or extensions.crypt(p_invite_code, invite_row.code_hash) is distinct from invite_row.code_hash then
     insert into public.participant_registration_attempts (
       auth_uid,
       is_success
     ) values (p_auth_uid, false);
-    raise exception 'invalid invite code';
+    return null;
   end;
 
   if exists (
@@ -294,6 +299,9 @@ begin
     is_success
   ) values (p_auth_uid, true);
 
+  delete from public.participant_invites
+  where slot_id = p_slot_id;
+
   return p_auth_uid;
 end;
 $$;
@@ -337,6 +345,7 @@ using (
           )
         )
       )
+      and photo_path = object_name
       and is_sealed
       and public.is_event_open()
     )
@@ -398,4 +407,52 @@ revoke execute on function public.claim_participant_slot(text, uuid, text, uuid,
 
 grant execute on function public.get_registration_status() to authenticated;
 grant execute on function public.claim_participant_slot(text, uuid, text, uuid, text) to authenticated;
+
+revoke all on public.participant_slots, public.participant_invites,
+  public.participant_registration_attempts
+from public, anon, authenticated;
+
+grant select on public.participant_slots to authenticated;
+
+create policy "registered participants see roster"
+on public.participant_slots
+for select
+to authenticated
+using (public.is_registered_user());
+
+create or replace function public.can_read_letter(target_letter_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.is_registered_user()
+    and public.is_event_open()
+    and exists (
+      select 1
+      from public.letters l
+      left join public.participant_slots s
+        on s.id = l.receiver_slot_id
+      where l.id = target_letter_id
+        and l.is_sealed
+        and coalesce(l.receiver_id, s.claimed_by) = auth.uid()
+    );
+$$;
+
+create or replace function public.validate_letter_read()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.receiver_id is distinct from auth.uid()
+    or not public.can_read_letter(new.letter_id) then
+    raise exception 'Not an opened letter for this recipient';
+  end;
+
+  new.opened_at := now();
+  return new;
+end;
+$$;
 

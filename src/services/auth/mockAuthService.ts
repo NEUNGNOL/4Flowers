@@ -5,11 +5,41 @@ import type {
 } from '../../types/auth'
 
 const mockUsers: EntryUser[] = [
-  { id: '11111111-1111-4111-8111-111111111111', name: '가상 사용자 1' },
-  { id: '22222222-2222-4222-8222-222222222222', name: '가상 사용자 2' },
-  { id: '33333333-3333-4333-8333-333333333333', name: '가상 사용자 3' },
-  { id: '44444444-4444-4444-8444-444444444444', name: '가상 사용자 4' },
-  { id: '55555555-5555-4555-8555-555555555555', name: '가상 사용자 5' },
+  {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: '가상 사용자 1',
+    flowerName: 'Germander',
+    flowerAsset: '/assets/flowers/germander.svg',
+    themeColor: '#A9A0C6',
+  },
+  {
+    id: '22222222-2222-4222-8222-222222222222',
+    name: '가상 사용자 2',
+    flowerName: 'Tulip Tree',
+    flowerAsset: '/assets/flowers/tulip-tree.svg',
+    themeColor: '#A9B96B',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333333',
+    name: '가상 사용자 3',
+    flowerName: 'Elder Flower',
+    flowerAsset: '/assets/flowers/elder-flower.svg',
+    themeColor: '#F3E7CF',
+  },
+  {
+    id: '44444444-4444-4444-8444-444444444444',
+    name: '가상 사용자 4',
+    flowerName: 'Oxalis',
+    flowerAsset: '/assets/flowers/oxalis.svg',
+    themeColor: '#E2B94F',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555555',
+    name: '가상 사용자 5',
+    flowerName: 'Double Cherry Blossom',
+    flowerAsset: '/assets/flowers/cherry-blossom.svg',
+    themeColor: '#E5A9B5',
+  },
 ]
 
 const grantStorageKey = '4flowers-mock-entry-grant'
@@ -82,7 +112,10 @@ export function createMockAuthService(): AuthService {
         throw new Error('Profile is not registered')
       }
 
-      return mockUsers
+      return mockUsers.map((user) => ({
+        ...user,
+        slotId: user.id,
+      }))
     },
 
     async getRegistrationStatus() {

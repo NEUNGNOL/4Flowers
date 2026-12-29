@@ -1,30 +1,134 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Envelope, type EnvelopeStatus } from '../components/Envelope'
 import { useAuth } from '../hooks/useAuth'
+import { createLetterService } from '../services/letters'
+import type { LetterDraftPayload, LetterRecord } from '../types/letter'
+import { LetterWriteScreen } from './LetterWriteScreen'
 
 interface LetterSelectScreenProps {
   onReplayIntro(): void
 }
-
-const draftStatuses: EnvelopeStatus[] = [
-  'unwritten',
-  'draft',
-  'unwritten',
-  'sealed',
-]
 
 export function LetterSelectScreen({
   onReplayIntro,
 }: LetterSelectScreenProps) {
   const { users, selectedProfileId } = useAuth()
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
-  const [completedDraftCount] = useState(2)
+  const [drafts, setDrafts] = useState<LetterRecord[]>([])
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [allSealed, setAllSealed] = useState(false)
+  const letterService = useMemo(() => createLetterService(), [])
 
   const receivers = useMemo(
-    () => users.filter((user) => user.id !== selectedProfileId).slice(0, 4),
+    () =>
+      users
+        .filter((user) => user.id !== selectedProfileId)
+        .slice(0, 4),
     [selectedProfileId, users],
+  )
+
+  useEffect(() => {
+    let active = true
+    void letterService.listDrafts()    .then((records) => {
+      if (active) {
+        setDrafts(records)
+        setAllSealed(records.filter((record) => record.isSealed).length === 4)
+      }
+    })
+
+    return () => {
+      active = false
+    }
+  }, [letterService])
+
+  const getStatus = useCallback(
+    (receiverSlotId: string): EnvelopeStatus => {
+      const draft = drafts.find(
+        (record) => record.receiverSlotId === receiverSlotId,
+      )
+      if (!draft) {
+        return 'unwritten'
+      }
+
+      return draft.isSealed ? 'sealed' : 'draft'
+    },
+    [drafts],
+  )
+
+  const completedDraftCount = drafts.filter(
+    (draft) => draft.isSealed,
+  ).length
+
+  const selectedReceiver = selectedIndex === null
+    ? null
+    : receivers[selectedIndex]
+  const selectedDraft = selectedReceiver
+    ? drafts.find(
+        (draft) => draft.receiverSlotId === selectedReceiver.slotId,
+      )
+    : undefined
+
+  useEffect(() => {
+    let active = true
+
+    if (selectedDraft?.photoPath) {
+      void letterService
+        .getPhotoUrl(selectedDraft.photoPath)
+        .then((url) => {
+          if (active) {
+            setPhotoUrl(url)
+          }
+        })
+        .catch(() => setPhotoUrl(null))
+    }
+
+    return () => {
+      active = false
+    }
+  }, [letterService, selectedDraft?.photoPath])
+
+  const saveDraft = useCallback(
+    async (payload: LetterDraftPayload) => {
+      const saved = await letterService.save({
+        ...payload,
+        isSealed: false,
+      })
+      setDrafts((current) => [
+        ...current.filter((draft) => draft.id !== saved.id),
+        saved,
+      ])
+    },
+    [letterService],
+  )
+
+  const sealLetter = useCallback(
+    async (payload: LetterDraftPayload) => {
+      const saved = await letterService.save({
+        ...payload,
+        isSealed: true,
+      })
+      setDrafts((current) => [
+        ...current.filter((draft) => draft.id !== saved.id),
+        saved,
+      ])
+    },
+    [letterService],
+  )
+
+  const unsealLetter = useCallback(
+    async (payload: LetterDraftPayload) => {
+      const saved = await letterService.save({
+        ...payload,
+        isSealed: false,
+      })
+      setDrafts((current) => [
+        ...current.filter((draft) => draft.id !== saved.id),
+        saved,
+      ])
+    },
+    [letterService],
   )
 
   return (
@@ -38,7 +142,48 @@ export function LetterSelectScreen({
       </button>
 
       <AnimatePresence>
-        {selectedIndex === null ? (
+        {allSealed ? (
+          <motion.section
+            key="waiting"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mx-auto flex min-h-[70dvh] max-w-sm items-center justify-center text-center"
+          >
+            <div>
+              <h1 className="font-serif text-3xl leading-relaxed text-[#51483F]">
+                네 마음을 소중히 보관할게.
+              </h1>
+              <p className="mt-7 leading-8 text-[#938579]">
+                2026년의 마지막 날,
+                <br />
+                너에게도 네 송이의 꽃이 도착할 거야.
+              </p>
+              <Countdown letterService={letterService} />
+              <div className="mt-8 space-y-3">
+                {drafts.filter((draft) => draft.isSealed).map((draft) => (
+                  <button
+                    key={draft.id}
+                    type="button"
+                    onClick={() => {
+                      const receiverIndex = receivers.findIndex(
+                        (receiver) =>
+                          (receiver.slotId ?? receiver.id)
+                          === draft.receiverSlotId,
+                      )
+                      if (receiverIndex >= 0) {
+                        setSelectedIndex(receiverIndex)
+                        setAllSealed(false)
+                      }
+                    }}
+                    className="block w-full border-b border-[#D7C8B6] py-3 text-sm text-[#938579]"
+                  >
+                    편지 다시 보기 및 수정
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.section>
+        ) : selectedIndex === null ? (
           <motion.section
             key="selection"
             initial={{ opacity: 0 }}
@@ -55,23 +200,28 @@ export function LetterSelectScreen({
               </h1>
             </header>
 
-            <div className="mt-9 grid grid-cols-2 gap-x-3 gap-y-5">
+            <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-3">
               {receivers.map((receiver, index) => (
                 <Envelope
                   key={receiver.id}
                   name={receiver.name}
-                  status={draftStatuses[index]}
+                  flowerName={receiver.flowerName}
+                  themeColor={receiver.themeColor}
+                  status={getStatus(receiver.slotId ?? receiver.id)}
                   index={index}
-                  onSelect={() => setSelectedIndex(index)}
+                  onSelect={() => {
+                    setPhotoUrl(null)
+                    setSelectedIndex(index)
+                  }}
                 />
               ))}
             </div>
 
-            <p className="mt-7 text-center font-serif text-sm text-[#938579]">
+            <p className="mt-4 text-center font-serif text-sm text-[#938579]">
               {completedDraftCount} / 4 통의 마음을 담았어요.
             </p>
           </motion.section>
-        ) : (
+        ) : selectedReceiver ? (
           <motion.section
             key="temporary-write"
             initial={{ opacity: 0 }}
@@ -79,34 +229,55 @@ export function LetterSelectScreen({
             exit={{ opacity: 0 }}
             className="flex min-h-[calc(100dvh-5rem)] items-center justify-center"
           >
-            <motion.div
-              initial={{ y: 70, scale: 0.92 }}
-              animate={{ y: 0, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 180, damping: 18 }}
-              className="w-full max-w-sm"
-            >
-              <div className="min-h-[360px] border border-[#D7C8B6] bg-[#FFFCF6] px-7 py-9 shadow-[0_18px_50px_rgba(81,72,63,0.12)]">
-                <p className="text-xs tracking-[0.16em] text-[#938579]">
-                  LETTER
-                </p>
-                <h2 className="mt-5 font-serif text-2xl text-[#51483F]">
-                  To. {receivers[selectedIndex]?.name}
-                </h2>
-                <p className="mt-7 font-serif leading-8 text-[#938579]">
-                  편지 작성 화면은 다음 단계에서 연결됩니다.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedIndex(null)}
-                className="mt-7 block w-full text-sm text-[#938579]"
-              >
-                봉투 선택으로 돌아가기
-              </button>
-            </motion.div>
+            <LetterWriteScreen
+              receiverName={selectedReceiver.name}
+              receiverSlotId={selectedReceiver.slotId ?? selectedReceiver.id}
+              initialDraft={selectedDraft}
+              initialPhotoUrl={photoUrl}
+              onSaveDraft={saveDraft}
+              onSeal={sealLetter}
+              onUnseal={unsealLetter}
+              onBack={() => setSelectedIndex(null)}
+            />
           </motion.section>
-        )}
+        ) : null}
       </AnimatePresence>
     </main>
+  )
+}
+
+function Countdown({
+  letterService,
+}: {
+  letterService: ReturnType<typeof createLetterService>
+}) {
+  const [remaining, setRemaining] = useState('')
+
+  useEffect(() => {
+    let active = true
+    let targetTime = new Date('2026-12-31T22:00:00+09:00').getTime()
+
+    void letterService.getOpenAt().then((openAt) => {
+      if (active) {
+        targetTime = new Date(openAt).getTime()
+      }
+    }).catch(() => undefined)
+
+    const timer = window.setInterval(() => {
+      const diff = Math.max(0, targetTime - Date.now())
+      const days = Math.floor(diff / 86_400_000)
+      const hours = Math.floor((diff % 86_400_000) / 3_600_000)
+      const minutes = Math.floor((diff % 3_600_000) / 60_000)
+      setRemaining(`${days}일 ${hours}시간 ${minutes}분`)
+    }, 1000)
+
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [letterService])
+
+  return (
+    <p className="mt-8 font-serif text-lg text-[#A67C70]">{remaining}</p>
   )
 }
